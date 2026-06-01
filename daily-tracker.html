@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Daily Tracker">
+<title>Daily Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f5;
+    --bg3: #ebebeb;
+    --text: #1a1a1a;
+    --text2: #555;
+    --text3: #999;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --green: #639922;
+    --yellow: #BA7517;
+    --red: #E24B4A;
+    --blue: #378ADD;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e;
+      --bg2: #2c2c2e;
+      --bg3: #3a3a3c;
+      --text: #f2f2f7;
+      --text2: #ababab;
+      --text3: #6e6e73;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+    }
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  body { display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; padding: 0; }
+
+  .topbar { padding: 16px 16px 0; }
+  .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .mnav { display: flex; align-items: center; gap: 8px; }
+  .mnav button { background: var(--bg2); border: none; border-radius: 8px; width: 34px; height: 34px; font-size: 18px; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+  .mnav button:active { background: var(--bg3); }
+  .mlabel { font-size: 17px; font-weight: 600; min-width: 140px; text-align: center; color: var(--text); }
+  .legend { display: flex; gap: 10px; }
+  .leg { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text3); }
+  .legdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .wdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; padding: 0 16px; }
+  .wday { font-size: 11px; color: var(--text3); text-align: center; font-weight: 500; padding: 2px 0; }
+
+  .calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 0 16px 16px; }
+  .cell { border: 1px solid var(--border); border-radius: 8px; padding: 6px 4px 7px; cursor: pointer; min-height: 58px; background: var(--bg); -webkit-tap-highlight-color: transparent; user-select: none; }
+  .cell:active { background: var(--bg2); }
+  .cell.empty { border: none; background: none; cursor: default; }
+  .cell.today { border-color: var(--blue); }
+  .dnum { font-size: 11px; color: var(--text2); font-weight: 500; margin-bottom: 5px; text-align: center; }
+  .cell.today .dnum { color: var(--blue); font-weight: 700; }
+  .ddots { display: flex; gap: 2px; justify-content: center; }
+  .ddot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  .sumrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px 24px; }
+  .sumcard { background: var(--bg2); border-radius: var(--radius); padding: 10px 10px 8px; }
+  .sumtitle { font-size: 11px; color: var(--text3); margin-bottom: 7px; text-transform: capitalize; font-weight: 500; }
+  .sumbars { display: flex; gap: 3px; margin-bottom: 5px; }
+  .sumbar { height: 4px; border-radius: 2px; flex: 1; }
+  .sumcts { display: flex; gap: 4px; }
+  .sumct { font-size: 10px; flex: 1; font-weight: 500; }
+
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: flex-end; justify-content: center; }
+  .overlay.show { display: flex; }
+  .modal { background: var(--bg); border-radius: 16px 16px 0 0; padding: 20px 20px 36px; width: 100%; max-width: 480px; }
+  .modal-handle { width: 36px; height: 4px; background: var(--bg3); border-radius: 2px; margin: 0 auto 16px; }
+  .mtitle { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 20px; }
+  .mrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .mlbl { font-size: 15px; color: var(--text); }
+  .sbtns { display: flex; gap: 10px; align-items: center; }
+  .swatch { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; flex-shrink: 0; border: none; outline: 3px solid transparent; outline-offset: 2px; transition: outline 0.12s, transform 0.1s; -webkit-tap-highlight-color: transparent; }
+  .swatch:active { transform: scale(0.92); }
+  .swatch.sel { outline-color: var(--text); }
+  .swatch.clr { background: var(--bg2) !important; border: 1px solid var(--border2); font-size: 16px; display: flex; align-items: center; justify-content: center; color: var(--text3); }
+  .divider { height: 1px; background: var(--border); margin: 4px 0 16px; }
+  .mfooter { display: flex; gap: 10px; }
+  .mfooter button { flex: 1; padding: 13px; border-radius: var(--radius); border: none; font-size: 15px; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .mfooter button:active { opacity: 0.8; }
+  .btn-cancel { background: var(--bg2); color: var(--text); }
+  .btn-save { background: var(--text); color: var(--bg); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="hdr">
+    <div class="mnav">
+      <button id="prev">&#8249;</button>
+      <span class="mlabel" id="mlabel"></span>
+      <button id="next">&#8250;</button>
+    </div>
+    <div class="legend">
+      <span class="leg"><span class="legdot" style="background:var(--green)"></span>Good</span>
+      <span class="leg"><span class="legdot" style="background:var(--yellow)"></span>Okay</span>
+      <span class="leg"><span class="legdot" style="background:var(--red)"></span>Poor</span>
+    </div>
+  </div>
+</div>
+
+<div class="wdays">
+  <div class="wday">S</div><div class="wday">M</div><div class="wday">T</div>
+  <div class="wday">W</div><div class="wday">T</div><div class="wday">F</div><div class="wday">S</div>
+</div>
+<div class="calgrid" id="calgrid"></div>
+<div class="sumrow" id="sumrow"></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="mtitle" id="mtitle"></div>
+    <div class="mrow">
+      <span class="mlbl">Input</span>
+      <div class="sbtns" id="bi"></div>
+    </div>
+    <div class="mrow">
+      <span class="mlbl">Output</span>
+      <div class="sbtns" id="bo"></div>
+    </div>
+    <div class="mrow">
+      <span class="mlbl">Rest</span>
+      <div class="sbtns" id="br"></div>
+    </div>
+    <div class="divider"></div>
+    <div class="mfooter">
+      <button class="btn-cancel" id="bcancel">Cancel</button>
+      <button class="btn-save" id="bsave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const CATS = ['input','output','rest'];
+  const CATIDS = {input:'bi', output:'bo', rest:'br'};
+  const SC = {green:'#639922', yellow:'#BA7517', red:'#E24B4A'};
+  const STORE_KEY = 'ior_tracker_data';
+
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch(e) {}
+
+  const now = new Date();
+  let vy = now.getFullYear(), vm = now.getMonth();
+  let editKey = null, draft = {};
+
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch(e){} }
+  function dayKey(y,m,d){ return y+'-'+(m+1)+'-'+d; }
+  function dotColor(s){ return SC[s] || 'rgba(128,128,128,0.2)'; }
+
+  function renderCal(){
+    document.getElementById('mlabel').textContent = new Date(vy,vm,1).toLocaleString('default',{month:'long',year:'numeric'});
+    const grid = document.getElementById('calgrid');
+    grid.innerHTML = '';
+    const first = new Date(vy,vm,1).getDay();
+    const total = new Date(vy,vm+1,0).getDate();
+    const todayKey = dayKey(now.getFullYear(), now.getMonth(), now.getDate());
+    for(let i=0;i<first;i++){
+      const e=document.createElement('div'); e.className='cell empty'; grid.appendChild(e);
+    }
+    for(let d=1;d<=total;d++){
+      const k=dayKey(vy,vm,d);
+      const cell=document.createElement('div');
+      cell.className='cell'+(k===todayKey?' today':'');
+      cell.addEventListener('click',()=>openModal(k,d));
+      const dn=document.createElement('div'); dn.className='dnum'; dn.textContent=d; cell.appendChild(dn);
+      const dd=document.createElement('div'); dd.className='ddots';
+      CATS.forEach(cat=>{
+        const dot=document.createElement('div'); dot.className='ddot';
+        dot.style.background=dotColor(data[k]?data[k][cat]:null);
+        dd.appendChild(dot);
+      });
+      cell.appendChild(dd); grid.appendChild(cell);
+    }
+    renderSummary();
+  }
+
+  function renderSummary(){
+    const sr=document.getElementById('sumrow'); sr.innerHTML='';
+    CATS.forEach(cat=>{
+      let g=0,y=0,r=0;
+      Object.values(data).forEach(day=>{ if(!day||!day[cat]) return; if(day[cat]==='green') g++; else if(day[cat]==='yellow') y++; else r++; });
+      const t=g+y+r||1;
+      const card=document.createElement('div'); card.className='sumcard';
+      card.innerHTML=`<div class="sumtitle">${cat}</div>
+        <div class="sumbars">
+          <div class="sumbar" style="background:#639922;opacity:${Math.max(0.15,g/t).toFixed(2)}"></div>
+          <div class="sumbar" style="background:#BA7517;opacity:${Math.max(0.15,y/t).toFixed(2)}"></div>
+          <div class="sumbar" style="background:#E24B4A;opacity:${Math.max(0.15,r/t).toFixed(2)}"></div>
+        </div>
+        <div class="sumcts">
+          <span class="sumct" style="color:#639922">${g}G</span>
+          <span class="sumct" style="color:#BA7517">${y}Y</span>
+          <span class="sumct" style="color:#E24B4A">${r}R</span>
+        </div>`;
+      sr.appendChild(card);
+    });
+  }
+
+  function makeBtns(cat){
+    const c=document.getElementById(CATIDS[cat]); c.innerHTML='';
+    ['green','yellow','red'].forEach(s=>{
+      const sel=draft[cat]===s;
+      const b=document.createElement('div');
+      b.className='swatch'+(sel?' sel':'');
+      b.style.background=SC[s];
+      b.title=s;
+      b.addEventListener('click',()=>{ draft[cat]=draft[cat]===s?null:s; refreshBtns(); });
+      c.appendChild(b);
+    });
+    const cl=document.createElement('div');
+    cl.className='swatch clr'; cl.textContent='×'; cl.title='Clear';
+    cl.addEventListener('click',()=>{ draft[cat]=null; refreshBtns(); });
+    c.appendChild(cl);
+  }
+
+  function refreshBtns(){ CATS.forEach(makeBtns); }
+
+  function openModal(k,d){
+    editKey=k;
+    draft={input:null,output:null,rest:null,...(data[k]||{})};
+    document.getElementById('mtitle').textContent=new Date(vy,vm,d).toLocaleDateString('default',{weekday:'long',month:'long',day:'numeric'});
+    refreshBtns();
+    document.getElementById('overlay').classList.add('show');
+    document.body.style.overflow='hidden';
+  }
+
+  function closeModal(){
+    document.getElementById('overlay').classList.remove('show');
+    document.body.style.overflow='';
+    editKey=null;
+  }
+
+  document.getElementById('bcancel').addEventListener('click', closeModal);
+  document.getElementById('bsave').addEventListener('click',()=>{
+    if(editKey){ data[editKey]=Object.assign({},draft); save(); renderCal(); }
+    closeModal();
+  });
+  document.getElementById('overlay').addEventListener('click',e=>{
+    if(e.target===document.getElementById('overlay')) closeModal();
+  });
+  document.getElementById('prev').addEventListener('click',()=>{ vm--; if(vm<0){vm=11;vy--;} renderCal(); });
+  document.getElementById('next').addEventListener('click',()=>{ vm++; if(vm>11){vm=0;vy++;} renderCal(); });
+
+  renderCal();
+})();
+</script>
+</body>
+</html>
